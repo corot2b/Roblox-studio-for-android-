@@ -172,6 +172,10 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/mcp", post(mcp))
         .route("/api/approvals/{id}", post(approve))
         .route("/api/projects/{project}/jobs/{id}/video", get(video))
+        .route(
+            "/api/projects/{project}/jobs/{id}/frames/{frame}",
+            get(frame_image),
+        )
         .fallback_service(tower_http::services::ServeDir::new(&state.config.web_dir))
         .layer(DefaultBodyLimit::max(8 * 1024 * 1024))
         .with_state(state)
@@ -278,6 +282,46 @@ async fn video(
                     "attachment; filename=studio-render.mp4",
                 ),
             ],
+            Body::from_stream(tokio_util::io::ReaderStream::new(file)),
+        )
+            .into_response(),
+        Err(_) => StatusCode::NOT_FOUND.into_response(),
+    }
+}
+
+async fn frame_image(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Path((project, id, frame)): Path<(String, String, u32)>,
+) -> Response {
+    let principal = match state.authenticate(&headers) {
+        Ok(p) => p,
+        Err(s) => return s.into_response(),
+    };
+    if !principal.allows("read") || !principal.projects.contains(&project) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    if storage::safe_id(&id).is_err() {
+        return StatusCode::BAD_REQUEST.into_response();
+    }
+    let job = match state.queue.get(&id, &project) {
+        Ok(j) => j,
+        Err(_) => return StatusCode::NOT_FOUND.into_response(),
+    };
+    if frame < job.settings.start_frame || frame > job.settings.end_frame {
+        return StatusCode::NOT_FOUND.into_response();
+    }
+    match tokio::fs::File::open(
+        state
+            .queue
+            .root
+            .join(id)
+            .join(format!("frame-{frame:06}.png")),
+    )
+    .await
+    {
+        Ok(file) => (
+            [(header::CONTENT_TYPE, "image/png")],
             Body::from_stream(tokio_util::io::ReaderStream::new(file)),
         )
             .into_response(),

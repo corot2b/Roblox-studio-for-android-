@@ -221,6 +221,13 @@ fn catalog() -> Vec<(
             json!({"job_id":{"type":"string"}}),
             vec!["job_id"],
         ),
+        (
+            "inspect_render",
+            "read",
+            "Read dimensions and an authenticated image path for an actual completed PNG frame. Does not pretend to perform AI visual critique.",
+            json!({"job_id":{"type":"string"},"frame":{"type":"integer","minimum":0}}),
+            vec!["job_id", "frame"],
+        ),
     ]
 }
 fn mutates(name: &str) -> bool {
@@ -338,7 +345,7 @@ fn execute_locked(
     let current_revision = project.revision;
     let mut output = json!({});
     match name {
-        "inspect_scene" => return Ok(serde_json::to_value(project).map_err(|e| e.to_string())?),
+        "inspect_scene" => return serde_json::to_value(project).map_err(|e| e.to_string()),
         "get_scene_hierarchy" => {
             return Ok(
                 json!({"revision":project.revision,"objects":project.objects.values().map(|o|json!({"id":o.id,"name":o.name,"parent":o.parent,"geometry":o.geometry})).collect::<Vec<_>>()}),
@@ -527,6 +534,23 @@ fn execute_locked(
         }
         "pause_render" | "resume_render" | "cancel_render" => {
             return Ok(json!({"job":state.queue.control(text(args,"job_id")?,project_id,name)?}));
+        }
+        "inspect_render" => {
+            let job = state.queue.get(text(args, "job_id")?, project_id)?;
+            let frame = uint(args, "frame")?;
+            if frame < job.settings.start_frame || frame > job.settings.end_frame {
+                return Err("frame outside job range".into());
+            }
+            let path = state
+                .queue
+                .root
+                .join(&job.id)
+                .join(format!("frame-{frame:06}.png"));
+            let metadata = std::fs::metadata(&path).map_err(|_| "frame is not available yet")?;
+            let (width, height) = image::image_dimensions(&path).map_err(|e| e.to_string())?;
+            return Ok(
+                json!({"width":width,"height":height,"bytes":metadata.len(),"frame":frame,"path":format!("/api/projects/{project_id}/jobs/{}/frames/{frame}",job.id)}),
+            );
         }
         "export_video" => {
             let job = state.queue.get(text(args, "job_id")?, project_id)?;
