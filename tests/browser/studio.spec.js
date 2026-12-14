@@ -20,6 +20,7 @@ test('real Rust controls edit, undo and render geometry at desktop and phone siz
   await expect.poll(()=>page.evaluate(()=>Object.keys(JSON.parse(window.studio.inspect_scene()).objects).length)).toBe(0);
   await clickControl(page,'Redo');
   await expect.poll(()=>page.evaluate(()=>Object.keys(JSON.parse(window.studio.inspect_scene()).objects).length)).toBe(1);
+  await clickControl(page,'Object 1');
   await clickControl(page,'Move axes');
   await page.waitForFunction(()=>JSON.parse(window.studio.controls_json())['Move Y']);
   const axis=await page.evaluate(()=>JSON.parse(window.studio.controls_json())['Move Y']);

@@ -390,10 +390,15 @@ impl Editor {
                         if parent.is_some() {
                             ui.add_space(12.0);
                         }
-                        if ui
-                            .selectable_label(self.selected == Some(id), name)
-                            .clicked()
-                        {
+                        let response = ui.selectable_label(self.selected == Some(id), name);
+                        let r = response.rect;
+                        if ui.is_rect_visible(r) {
+                            self.control_regions.insert(
+                                format!("Object {id}"),
+                                [r.min.x, r.min.y, r.max.x, r.max.y],
+                            );
+                        }
+                        if response.clicked() {
                             self.selected = Some(id);
                         }
                     });
@@ -657,7 +662,7 @@ impl Editor {
         };
         if response.drag_started() {
             self.drag_before = Some(self.project.clone());
-            self.drag_axis = response.interact_pointer_pos().and_then(|pos| {
+            self.drag_axis = ui.input(|i| i.pointer.press_origin()).and_then(|pos| {
                 gizmos
                     .iter()
                     .filter_map(|(axis, line, _, _)| {
