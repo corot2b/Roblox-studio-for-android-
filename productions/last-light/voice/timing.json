@@ -1,0 +1,473 @@
+{
+  "duration": 36.666666666666664,
+  "lines": [
+    {
+      "index": 0,
+      "text": "In this town, the streetlights went out one by one.",
+      "start": 0.0,
+      "end": 3.696,
+      "cut": 4.066666666666666,
+      "delivery": "voiceover",
+      "timingSource": "edge-word-boundaries",
+      "words": [
+        {
+          "word": "In",
+          "start": 0.1,
+          "end": 0.302375
+        },
+        {
+          "word": "this",
+          "start": 0.314291,
+          "end": 0.492874
+        },
+        {
+          "word": "town",
+          "start": 0.50475,
+          "end": 0.873791
+        },
+        {
+          "word": "the",
+          "start": 1.00475,
+          "end": 1.1
+        },
+        {
+          "word": "streetlights",
+          "start": 1.111916,
+          "end": 1.647624
+        },
+        {
+          "word": "went",
+          "start": 1.659541,
+          "end": 1.873832
+        },
+        {
+          "word": "out",
+          "start": 1.885708,
+          "end": 2.076166
+        },
+        {
+          "word": "one",
+          "start": 2.088083,
+          "end": 2.266666
+        },
+        {
+          "word": "by",
+          "start": 2.278583,
+          "end": 2.469041
+        },
+        {
+          "word": "one",
+          "start": 2.480958,
+          "end": 2.873833
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "Everyone said the old lamplighter was a ghost.",
+      "start": 4.066666666666666,
+      "end": 7.282666666666667,
+      "cut": 7.6,
+      "delivery": "voiceover",
+      "timingSource": "edge-word-boundaries",
+      "words": [
+        {
+          "word": "Everyone",
+          "start": 4.166666666666666,
+          "end": 4.6071246666666665
+        },
+        {
+          "word": "said",
+          "start": 4.619041666666666,
+          "end": 4.821416666666666
+        },
+        {
+          "word": "the",
+          "start": 4.833332666666666,
+          "end": 4.964290666666667
+        },
+        {
+          "word": "old",
+          "start": 4.976207666666666,
+          "end": 5.166665666666667
+        },
+        {
+          "word": "lamplighter",
+          "start": 5.178582666666666,
+          "end": 5.714290666666667
+        },
+        {
+          "word": "was",
+          "start": 5.726207666666666,
+          "end": 5.880957666666666
+        },
+        {
+          "word": "a",
+          "start": 5.892874666666667,
+          "end": 5.952415666666666
+        },
+        {
+          "word": "ghost",
+          "start": 5.964291666666666,
+          "end": 6.452374666666667
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "But Kai noticed something. The darkness was following him.",
+      "start": 7.6,
+      "end": 12.16,
+      "cut": 12.566666666666666,
+      "delivery": "voiceover",
+      "timingSource": "edge-word-boundaries",
+      "words": [
+        {
+          "word": "But",
+          "start": 7.699999999999999,
+          "end": 7.878583
+        },
+        {
+          "word": "Kai",
+          "start": 7.890458,
+          "end": 8.057124
+        },
+        {
+          "word": "noticed",
+          "start": 8.069041,
+          "end": 8.473791
+        },
+        {
+          "word": "something",
+          "start": 8.485707999999999,
+          "end": 8.985707999999999
+        },
+        {
+          "word": "The",
+          "start": 9.80475,
+          "end": 9.9595
+        },
+        {
+          "word": "darkness",
+          "start": 9.971416,
+          "end": 10.435707
+        },
+        {
+          "word": "was",
+          "start": 10.447624999999999,
+          "end": 10.590499999999999
+        },
+        {
+          "word": "following",
+          "start": 10.602374999999999,
+          "end": 11.007125
+        },
+        {
+          "word": "him",
+          "start": 11.019041,
+          "end": 11.328581999999999
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "So he followed the very last light.",
+      "start": 12.566666666666666,
+      "end": 15.254666666666667,
+      "cut": 15.766666666666666,
+      "delivery": "voiceover",
+      "timingSource": "edge-word-boundaries",
+      "words": [
+        {
+          "word": "So",
+          "start": 12.666666666666666,
+          "end": 12.904749666666666
+        },
+        {
+          "word": "he",
+          "start": 12.916666666666666,
+          "end": 13.035707666666667
+        },
+        {
+          "word": "followed",
+          "start": 13.047624666666666,
+          "end": 13.380957666666667
+        },
+        {
+          "word": "the",
+          "start": 13.392874666666666,
+          "end": 13.452415666666667
+        },
+        {
+          "word": "very",
+          "start": 13.464291666666666,
+          "end": 13.726207666666667
+        },
+        {
+          "word": "last",
+          "start": 13.738082666666667,
+          "end": 14.047623666666667
+        },
+        {
+          "word": "light",
+          "start": 14.059541666666666,
+          "end": 14.428582666666667
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "text": "Beneath it stood an old man, sheltering a tiny bird.",
+      "start": 15.766666666666666,
+      "end": 19.582666666666665,
+      "cut": 20.0,
+      "delivery": "voiceover",
+      "timingSource": "edge-word-boundaries",
+      "words": [
+        {
+          "word": "Beneath",
+          "start": 15.866666666666665,
+          "end": 16.235707666666666
+        },
+        {
+          "word": "it",
+          "start": 16.247624666666667,
+          "end": 16.354749666666667
+        },
+        {
+          "word": "stood",
+          "start": 16.366666666666667,
+          "end": 16.557124666666667
+        },
+        {
+          "word": "an",
+          "start": 16.569041666666667,
+          "end": 16.676166666666667
+        },
+        {
+          "word": "old",
+          "start": 16.688082666666666,
+          "end": 16.890457666666666
+        },
+        {
+          "word": "man",
+          "start": 16.902374666666667,
+          "end": 17.199999666666667
+        },
+        {
+          "word": "sheltering",
+          "start": 17.378582666666667,
+          "end": 17.830957666666666
+        },
+        {
+          "word": "a",
+          "start": 17.842874666666667,
+          "end": 17.890499666666667
+        },
+        {
+          "word": "tiny",
+          "start": 17.902374666666667,
+          "end": 18.283332666666666
+        },
+        {
+          "word": "bird",
+          "start": 18.295249666666667,
+          "end": 18.747624666666667
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "text": "He wasn't breaking the lamps. He was bringing them back.",
+      "start": 20.0,
+      "end": 24.536,
+      "cut": 24.9,
+      "delivery": "voiceover",
+      "timingSource": "edge-word-boundaries",
+      "words": [
+        {
+          "word": "He",
+          "start": 20.1,
+          "end": 20.290458
+        },
+        {
+          "word": "wasn't",
+          "start": 20.302375,
+          "end": 20.588083
+        },
+        {
+          "word": "breaking",
+          "start": 20.6,
+          "end": 20.94525
+        },
+        {
+          "word": "the",
+          "start": 20.957125,
+          "end": 21.040458
+        },
+        {
+          "word": "lamps",
+          "start": 21.052375,
+          "end": 21.576166
+        },
+        {
+          "word": "He",
+          "start": 22.39525,
+          "end": 22.573833
+        },
+        {
+          "word": "was",
+          "start": 22.585708,
+          "end": 22.716666
+        },
+        {
+          "word": "bringing",
+          "start": 22.728583,
+          "end": 23.085708
+        },
+        {
+          "word": "them",
+          "start": 23.097625,
+          "end": 23.252375
+        },
+        {
+          "word": "back",
+          "start": 23.264291,
+          "end": 23.704749
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "text": "Then Kai saw his boots. They never touched the ground.",
+      "start": 24.9,
+      "end": 29.58,
+      "cut": 30.299999999999997,
+      "delivery": "voiceover",
+      "timingSource": "edge-word-boundaries",
+      "words": [
+        {
+          "word": "Then",
+          "start": 25.0,
+          "end": 25.261916
+        },
+        {
+          "word": "Kai",
+          "start": 25.273791,
+          "end": 25.547582
+        },
+        {
+          "word": "saw",
+          "start": 25.559541,
+          "end": 25.773832
+        },
+        {
+          "word": "his",
+          "start": 25.785708,
+          "end": 25.988083
+        },
+        {
+          "word": "boots",
+          "start": 26.0,
+          "end": 26.535708
+        },
+        {
+          "word": "They",
+          "start": 27.35475,
+          "end": 27.521416
+        },
+        {
+          "word": "never",
+          "start": 27.533333,
+          "end": 27.795249
+        },
+        {
+          "word": "touched",
+          "start": 27.807125,
+          "end": 28.128541
+        },
+        {
+          "word": "the",
+          "start": 28.140458,
+          "end": 28.199999
+        },
+        {
+          "word": "ground",
+          "start": 28.211916,
+          "end": 28.747624
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "text": "By morning, every light was shining. Some ghosts just want to help.",
+      "start": 30.299999999999997,
+      "end": 35.556,
+      "cut": 36.666666666666664,
+      "delivery": "voiceover",
+      "timingSource": "edge-word-boundaries",
+      "words": [
+        {
+          "word": "By",
+          "start": 30.4,
+          "end": 30.602375
+        },
+        {
+          "word": "morning",
+          "start": 30.614290999999998,
+          "end": 31.019040999999998
+        },
+        {
+          "word": "every",
+          "start": 31.280958,
+          "end": 31.495248999999998
+        },
+        {
+          "word": "light",
+          "start": 31.507125,
+          "end": 31.769040999999998
+        },
+        {
+          "word": "was",
+          "start": 31.780958,
+          "end": 31.911915999999998
+        },
+        {
+          "word": "shining",
+          "start": 31.923790999999998,
+          "end": 32.423790999999994
+        },
+        {
+          "word": "Some",
+          "start": 33.242875,
+          "end": 33.516666
+        },
+        {
+          "word": "ghosts",
+          "start": 33.528583,
+          "end": 33.83812399999999
+        },
+        {
+          "word": "just",
+          "start": 33.849999999999994,
+          "end": 34.099999999999994
+        },
+        {
+          "word": "want",
+          "start": 34.111915999999994,
+          "end": 34.266666
+        },
+        {
+          "word": "to",
+          "start": 34.278583,
+          "end": 34.33812399999999
+        },
+        {
+          "word": "help",
+          "start": 34.349999999999994,
+          "end": 34.730958
+        }
+      ]
+    }
+  ]
+}

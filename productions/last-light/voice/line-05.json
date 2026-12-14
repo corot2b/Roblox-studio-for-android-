@@ -1,0 +1,52 @@
+[
+  {
+    "word": "He",
+    "start": 0.1,
+    "end": 0.290458
+  },
+  {
+    "word": "wasn't",
+    "start": 0.302375,
+    "end": 0.588083
+  },
+  {
+    "word": "breaking",
+    "start": 0.6,
+    "end": 0.94525
+  },
+  {
+    "word": "the",
+    "start": 0.957125,
+    "end": 1.040458
+  },
+  {
+    "word": "lamps",
+    "start": 1.052375,
+    "end": 1.576166
+  },
+  {
+    "word": "He",
+    "start": 2.39525,
+    "end": 2.573833
+  },
+  {
+    "word": "was",
+    "start": 2.585708,
+    "end": 2.716666
+  },
+  {
+    "word": "bringing",
+    "start": 2.728583,
+    "end": 3.085708
+  },
+  {
+    "word": "them",
+    "start": 3.097625,
+    "end": 3.252375
+  },
+  {
+    "word": "back",
+    "start": 3.264291,
+    "end": 3.704749
+  }
+]

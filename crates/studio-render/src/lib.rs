@@ -1,4 +1,5 @@
 #![forbid(unsafe_code)]
+pub mod cinematic;
 use glam::{Vec3, Vec4};
 use serde::{Deserialize, Serialize};
 use studio_core::{Project, Result, ViewCamera, invalid};
@@ -245,6 +246,9 @@ pub fn render_frame(
         return Err(invalid("frame exceeds time or memory budget"));
     }
     let camera = project.render_camera(time);
+    if project.environment.is_some() {
+        return cinematic::render(project, time, width, height);
+    }
     let matrix = camera.matrix(width as f32 / height as f32);
     let mut image = image::RgbImage::from_pixel(width, height, image::Rgb([27, 30, 35]));
     let mut depth = vec![f32::INFINITY; (width * height) as usize];

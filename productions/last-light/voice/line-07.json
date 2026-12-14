@@ -1,0 +1,62 @@
+[
+  {
+    "word": "By",
+    "start": 0.1,
+    "end": 0.302375
+  },
+  {
+    "word": "morning",
+    "start": 0.314291,
+    "end": 0.719041
+  },
+  {
+    "word": "every",
+    "start": 0.980958,
+    "end": 1.195249
+  },
+  {
+    "word": "light",
+    "start": 1.207125,
+    "end": 1.469041
+  },
+  {
+    "word": "was",
+    "start": 1.480958,
+    "end": 1.611916
+  },
+  {
+    "word": "shining",
+    "start": 1.623791,
+    "end": 2.123791
+  },
+  {
+    "word": "Some",
+    "start": 2.942875,
+    "end": 3.216666
+  },
+  {
+    "word": "ghosts",
+    "start": 3.228583,
+    "end": 3.538124
+  },
+  {
+    "word": "just",
+    "start": 3.55,
+    "end": 3.8
+  },
+  {
+    "word": "want",
+    "start": 3.811916,
+    "end": 3.966666
+  },
+  {
+    "word": "to",
+    "start": 3.978583,
+    "end": 4.038124
+  },
+  {
+    "word": "help",
+    "start": 4.05,
+    "end": 4.430958
+  }
+]

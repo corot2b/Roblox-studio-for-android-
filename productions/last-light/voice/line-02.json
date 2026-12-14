@@ -1,0 +1,47 @@
+[
+  {
+    "word": "But",
+    "start": 0.1,
+    "end": 0.278583
+  },
+  {
+    "word": "Kai",
+    "start": 0.290458,
+    "end": 0.457124
+  },
+  {
+    "word": "noticed",
+    "start": 0.469041,
+    "end": 0.873791
+  },
+  {
+    "word": "something",
+    "start": 0.885708,
+    "end": 1.385708
+  },
+  {
+    "word": "The",
+    "start": 2.20475,
+    "end": 2.3595
+  },
+  {
+    "word": "darkness",
+    "start": 2.371416,
+    "end": 2.835707
+  },
+  {
+    "word": "was",
+    "start": 2.847625,
+    "end": 2.9905
+  },
+  {
+    "word": "following",
+    "start": 3.002375,
+    "end": 3.407125
+  },
+  {
+    "word": "him",
+    "start": 3.419041,
+    "end": 3.728582
+  }
+]

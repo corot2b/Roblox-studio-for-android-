@@ -55,12 +55,55 @@ impl Transform {
 pub struct Material {
     pub color: [f32; 3],
     pub emission: f32,
+    pub surface: Surface,
 }
 impl Default for Material {
     fn default() -> Self {
         Self {
             color: [0.63, 0.65, 0.68],
             emission: 0.0,
+            surface: Surface::Plain,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Surface {
+    #[default]
+    Plain,
+    Brick,
+    Stone,
+    Wood,
+    Metal,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PointLight {
+    pub position: Vec3,
+    pub color: [f32; 3],
+    pub intensity: f32,
+    pub radius: f32,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Environment {
+    pub sky: [f32; 3],
+    pub ambient: [f32; 3],
+    pub moon: [f32; 3],
+    pub fog_density: f32,
+    pub lights: Vec<PointLight>,
+}
+impl Default for Environment {
+    fn default() -> Self {
+        Self {
+            sky: [0.018, 0.032, 0.065],
+            ambient: [0.12, 0.18, 0.30],
+            moon: [0.45, 0.56, 0.78],
+            fog_density: 0.018,
+            lights: Vec::new(),
         }
     }
 }
@@ -164,6 +207,9 @@ pub struct Project {
     pub active_camera: Option<u32>,
     #[serde(default = "default_light")]
     pub light_direction: Vec3,
+    /// Opt-in final-render lighting; legacy projects preserve their original appearance.
+    #[serde(default)]
+    pub environment: Option<Environment>,
 }
 fn default_light() -> Vec3 {
     Vec3::new(-0.5, 1.0, 0.7).normalize()
@@ -182,6 +228,7 @@ impl Default for Project {
             camera: ViewCamera::default(),
             active_camera: None,
             light_direction: default_light(),
+            environment: None,
         }
     }
 }
@@ -197,6 +244,33 @@ impl Project {
             + self.tracks.iter().map(|t| t.keys.len() * 48).sum::<usize>()
     }
     pub fn validate(&self) -> Result<()> {
+        if let Some(env) = &self.environment {
+            let valid_color = |color: &[f32; 3]| {
+                color
+                    .iter()
+                    .all(|c| c.is_finite() && (0.0..=4.0).contains(c))
+            };
+            if !valid_color(&env.sky)
+                || !valid_color(&env.ambient)
+                || !valid_color(&env.moon)
+                || !env.fog_density.is_finite()
+                || !(0.0..=0.2).contains(&env.fog_density)
+                || env.lights.len() > 16
+                || env.lights.iter().any(|l| {
+                    !l.position.is_finite()
+                        || l.position.abs().max_element() > 10_000.0
+                        || !valid_color(&l.color)
+                        || !l.intensity.is_finite()
+                        || !(0.0..=100.0).contains(&l.intensity)
+                        || !l.radius.is_finite()
+                        || !(0.1..=100.0).contains(&l.radius)
+                })
+            {
+                return Err(invalid(
+                    "cinematic environment exceeds finite lighting budgets",
+                ));
+            }
+        }
         if self.revision >= u64::MAX - 1000 {
             return Err(invalid("revision counter exhausted"));
         }
@@ -494,6 +568,24 @@ impl Project {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn projects_without_cinematic_fields_keep_legacy_defaults() {
+        let mut project = Project::default();
+        project.create("Legacy cube", Geometry::Cube).unwrap();
+        let mut json = serde_json::to_value(&project).unwrap();
+        json.as_object_mut().unwrap().remove("environment");
+        json["objects"]["1"]["material"]
+            .as_object_mut()
+            .unwrap()
+            .remove("surface");
+        let restored: Project = serde_json::from_value(json).unwrap();
+        restored.validate().unwrap();
+        assert!(restored.environment.is_none());
+        assert!(matches!(
+            restored.objects[&1].material.surface,
+            Surface::Plain
+        ));
+    }
     #[test]
     fn hierarchy_and_serialization() {
         let mut p = Project::default();

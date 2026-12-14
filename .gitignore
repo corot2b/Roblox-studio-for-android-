@@ -8,3 +8,9 @@ shots/
 test-results/
 artifacts/
 config.local.json
+productions/*/out/
+productions/*/out-*/
+productions/*/voice/*.wav
+productions/*/soundtrack.wav
+productions/*/voice/cache/
+__pycache__/

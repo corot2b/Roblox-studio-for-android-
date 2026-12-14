@@ -1,0 +1,78 @@
+name: Render The Last Light
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: last-light-production
+  cancel-in-progress: false
+jobs:
+  film:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - name: Install encoder and pinned Rust
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          rustup toolchain install 1.88.0 --profile minimal --component rustfmt --component clippy
+      - uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: |
+            ~/.cargo/registry
+            target/
+          key: last-light-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: |
+            studio-rust-1.88-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}-
+            studio-rust-1.88-${{ runner.os }}-
+      - name: Validate Rust renderer and production scenes
+        run: |
+          cargo +1.88.0 fmt --all --check
+          cargo +1.88.0 test --locked -p studio-core -p studio-render --all-targets
+          cargo +1.88.0 clippy --locked -p studio-core -p studio-render --all-targets -- -D warnings
+          cargo +1.88.0 build --locked --release -p studio-render --example last_light
+      - name: Render full resolution reference frames
+        run: target/release/examples/last_light productions/last-light/voice/timing.json productions/last-light/out stills
+      - name: Render independently checkpointed full HD frames
+        run: |
+          python3 - <<'PY'
+          import subprocess, concurrent.futures
+          def render(worker):
+              subprocess.run(['target/release/examples/last_light', 'productions/last-light/voice/timing.json', 'productions/last-light/out', 'frames', str(worker), '2'], check=True)
+          with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+              list(pool.map(render, range(2)))
+          PY
+      - name: Assemble narration, captions and original soundtrack; decode final film
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json,subprocess,wave
+          folder=Path('productions/last-light/voice')
+          timing=json.loads((folder/'timing.json').read_text())
+          chunks=[]
+          for line in timing['lines']:
+              source=folder/f'line-{line["index"]:02}.mp3'
+              raw=subprocess.check_output(['ffmpeg','-v','error','-i',str(source),'-ar','24000','-ac','1','-f','s16le','-'])
+              length=round((line['cut']-line['start'])*24000)
+              assert len(raw)//2<=length
+              chunks.append(raw+bytes((length-len(raw)//2)*2))
+          with wave.open(str(folder/'voice.wav'),'wb') as out:
+              out.setparams((1,2,24000,0,'NONE','not compressed'))
+              out.writeframes(b''.join(chunks))
+          PY
+          python3 productions/last-light/produce.py finish
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: the-last-light-film
+          path: |
+            productions/last-light/out/*.mp4
+            productions/last-light/out/*.json
+            productions/last-light/out/cover.png
+            productions/last-light/out/stills/
+            productions/last-light/out/projects/
+            productions/last-light/voice/timing.json
+            productions/last-light/voice/voice.mp3
+            productions/last-light/captions.ass
+          retention-days: 14

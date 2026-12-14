@@ -2,11 +2,11 @@
   "mode": "implement",
   "allowed_write_scope": ["/data/user/0/ai.antigem/files/home/projects/Roblox-studio-for-android-"],
   "policy": {
-    "planning": "replan",
+    "planning": "deep",
     "context_depth": "dependency",
     "verification_depth": "impact",
     "delegation": "none",
-    "reason_codes": ["user-replaced-architecture", "rust-native-core", "custom-renderer", "remote-auth", "process-isolation"]
+    "reason_codes": ["rust-native-cinematic-upgrade", "full-hd-vertical-production", "lighting-and-shadow-validation", "narrated-haunted-town"]
   },
   "acceptance": [
     "Rust scene, geometry, animation and project validation core",
@@ -14,7 +14,10 @@
     "Deterministic CPU frame renderer and process-isolated checkpointed render queue",
     "Authenticated MCP tools perform real mutations and enforce project permissions",
     "CI builds native and browser targets and runs subsystem/integration checks",
-    "Source and lockfile pushed to the requested GitHub repository"
+    "Source and lockfile pushed to the requested GitHub repository",
+    "Complete original haunted-town film rendered by this Rust engine at 1080x1920 and 30 fps",
+    "Current-project spoken narration, timed captions, score and action sound effects",
+    "Inspect actual scene frames and verify final video dimensions, frame count and audio"
   ],
   "required_validators": ["cargo fmt --check", "cargo test --locked --workspace", "wasm build", "render recovery integration", "git remote verification"]
 }

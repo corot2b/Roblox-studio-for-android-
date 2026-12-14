@@ -1,5 +1,7 @@
 # Rendering and recovery
 
+Opt-in cinematic exports use `Project.environment`: bounded ambient/sky/moon colors, up to 16 practical point lights and distance fog. `Material.surface` selects plain, brick, stone, wood or metal; metal currently uses the plain surface response. Existing files that omit these fields retain their original render path. `studio-render/src/cinematic.rs` adds shadow mapping, patterned surfaces, fog, a highlight shoulder and bounded bloom. This is a CPU export path; the wgpu editor preview remains the existing flat shader. The complete original production example and reproduction steps are in `productions/last-light/README.md`.
+
 ## Two real rendering paths
 
 **Viewport:** a custom wgpu raster pipeline with a perspective/orthographic camera, depth buffer and reusable GPU resources. egui displays its texture.

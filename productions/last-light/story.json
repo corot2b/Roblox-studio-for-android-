@@ -1,0 +1,18 @@
+{
+  "title": "The Last Light",
+  "audioMode": "narrated",
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "voice": {"provider": "free", "id": "en-GB-RyanNeural"},
+  "beats": [
+    {"line": "In this town, the streetlights went out one by one.", "delivery": "voiceover", "pause": 0.35},
+    {"line": "Everyone said the old lamplighter was a ghost.", "delivery": "voiceover", "pause": 0.3},
+    {"line": "But Kai noticed something. The darkness was following him.", "delivery": "voiceover", "pause": 0.4},
+    {"line": "So he followed the very last light.", "delivery": "voiceover", "pause": 0.5},
+    {"line": "Beneath it stood an old man, sheltering a tiny bird.", "delivery": "voiceover", "pause": 0.4},
+    {"line": "He wasn't breaking the lamps. He was bringing them back.", "delivery": "voiceover", "pause": 0.35},
+    {"line": "Then Kai saw his boots. They never touched the ground.", "delivery": "voiceover", "pause": 0.7},
+    {"line": "By morning, every light was shining. Some ghosts just want to help.", "delivery": "voiceover", "pause": 1.1}
+  ]
+}
