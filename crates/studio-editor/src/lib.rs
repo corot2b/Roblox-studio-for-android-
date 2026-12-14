@@ -48,6 +48,7 @@ pub struct Editor {
     drag_axis: Option<Vec3>,
     was_mobile: bool,
     was_compact: bool,
+    last_screen_size: Vec2,
 }
 impl Editor {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
@@ -132,6 +133,7 @@ impl Editor {
             drag_axis: None,
             was_mobile: false,
             was_compact: false,
+            last_screen_size: Vec2::ZERO,
         }
     }
     fn commit(&mut self, next: Project) {
@@ -1106,6 +1108,12 @@ impl eframe::App for Editor {
         let start = web_time::Instant::now();
         self.control_regions.clear();
         self.receive();
+        let screen_size = ctx.screen_rect().size();
+        if screen_size != self.last_screen_size {
+            self.last_screen_size = screen_size;
+            // Wrapped toolbars need a second layout pass after the canvas changes size.
+            ctx.request_repaint();
+        }
         let compact = ctx.screen_rect().height() < 520.0;
         let mobile = ctx.screen_rect().width() < 760.0 || compact;
         if mobile && !self.was_mobile {

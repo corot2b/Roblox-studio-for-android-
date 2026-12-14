@@ -62,7 +62,17 @@ test('real Rust controls edit, undo and render geometry at desktop and phone siz
   expect(colored,'GPU viewport must contain actual red object pixels').toBeGreaterThan(200);
   for (const [width,height] of [[1024,768],[768,1024],[390,844],[844,390]]) {
     await page.setViewportSize({width,height});
+    await page.waitForFunction(()=>{
+      const canvas=document.getElementById('studio');
+      return Math.abs(canvas.width-innerWidth*devicePixelRatio)<2 && Math.abs(canvas.height-innerHeight*devicePixelRatio)<2;
+    });
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))));
     await page.screenshot({path:`test-results/studio-${width}.png`});
+    if(width===390){
+      const phone=PNG.sync.read(await page.screenshot());
+      const i=(120*phone.width+150)*4;
+      expect(phone.data[i]+phone.data[i+1]+phone.data[i+2], 'wrapped phone toolbar must be painted after resize').toBeGreaterThan(35);
+    }
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   }
   // Persisted local work survives a browser reload.
