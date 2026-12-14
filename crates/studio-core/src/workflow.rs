@@ -77,12 +77,7 @@ pub fn animate_character(
                 t.rotation = Quat::from_rotation_x(if i == 0 || i == count {
                     0.0
                 } else {
-                    if i % 2 == 0 {
-                        0.55
-                    } else {
-                        -0.55
-                    }
-                    *sign
+                    (if i % 2 == 0 { 0.55 } else { -0.55 }) * sign
                 });
                 next.keyframe(limb.id, seconds * i as f32 / count as f32, t)?;
             }

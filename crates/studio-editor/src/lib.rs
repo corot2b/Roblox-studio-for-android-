@@ -4,7 +4,7 @@ use eframe::egui::{self, Color32, Pos2, RichText, Stroke, Vec2};
 use glam::{Quat, Vec3};
 use serde_json::{Value, json};
 use std::sync::{Arc, Mutex};
-use studio_core::{Geometry, History, Project, Transform, geometry, workflow};
+use studio_core::{Geometry, History, Project, geometry, workflow};
 
 type Inbox = Arc<Mutex<Vec<(String, std::result::Result<Value, String>)>>>;
 pub struct Editor {
@@ -41,6 +41,7 @@ pub struct Editor {
     last_frame_ms: f32,
     triangles: usize,
     swap_panels: bool,
+    drag_before: Option<Project>,
 }
 impl Editor {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
@@ -117,13 +118,14 @@ impl Editor {
             last_frame_ms: 0.0,
             triangles: 0,
             swap_panels: false,
+            drag_before: None,
         }
     }
     fn commit(&mut self, next: Project) {
         match self.history.commit(&mut self.project, next) {
             Ok(()) => {
                 self.dirty = true;
-                self.status = "Saved locally · export a backup for safekeeping".into();
+                self.status = "Local changes · autosave runs every 5 seconds".into();
             }
             Err(e) => self.status = e.to_string(),
         }
@@ -617,6 +619,9 @@ impl Editor {
         let size = ui.available_size().max(Vec2::splat(1.0));
         let (rect, response) = ui.allocate_exact_size(size, egui::Sense::click_and_drag());
         let aspect = rect.width() / rect.height();
+        if response.drag_started() {
+            self.drag_before = Some(self.project.clone());
+        }
         if response.dragged() {
             let delta = response.drag_motion();
             if self.orbit {
@@ -634,6 +639,10 @@ impl Editor {
                 if let Some(object) = next.objects.get_mut(&id) {
                     object.transform.position.x += delta.x * 0.03;
                     object.transform.position.z += delta.y * 0.03;
+                    object.transform.position = object
+                        .transform
+                        .position
+                        .clamp(Vec3::splat(-9990.0), Vec3::splat(9990.0));
                 }
                 self.project = next;
                 self.project.revision += 1;
@@ -649,6 +658,12 @@ impl Editor {
                 }
             }
         }
+        if response.drag_stopped() {
+            if let Some(before) = self.drag_before.take() {
+                let next = std::mem::replace(&mut self.project, before);
+                self.commit(next);
+            }
+        }
         if response.hovered() {
             let scroll = ui.input(|i| i.smooth_scroll_delta.y);
             if scroll != 0.0 {
@@ -657,6 +672,7 @@ impl Editor {
                 self.project.camera.eye =
                     self.project.camera.target + offset.normalize() * distance;
                 self.project.active_camera = None;
+                self.dirty = true;
             }
         }
         if let Some(touch) = ui.input(|i| i.multi_touch()) {
@@ -664,6 +680,7 @@ impl Editor {
                 let offset = self.project.camera.eye - self.project.camera.target;
                 self.project.camera.eye = self.project.camera.target
                     + offset.normalize() * (offset.length() / touch.zoom_delta).clamp(0.5, 500.0);
+                self.dirty = true;
             }
         }
         let camera = self.project.render_camera(self.time);

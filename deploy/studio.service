@@ -1,0 +1,26 @@
+[Unit]
+Description=Rust 3D Studio API and render coordinator
+After=network.target
+
+[Service]
+Type=simple
+User=studio
+WorkingDirectory=/srv/studio
+ExecStart=/srv/studio/studio-server /srv/studio/config.local.json
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGINT
+TimeoutStopSec=15
+KillMode=control-group
+MemoryMax=2G
+TasksMax=128
+LimitNOFILE=1024
+LimitFSIZE=1073741824
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/studio/data
+
+[Install]
+WantedBy=multi-user.target
