@@ -53,6 +53,7 @@ test('real Rust controls edit, undo and render geometry at desktop and phone siz
   // Requesting a screenshot waits for a browser frame, not an invented success flag.
   await page.screenshot({path:'test-results/studio-desktop.png'});
   const image=PNG.sync.read(await page.screenshot());
+  expect(image.data[(10*image.width+1000)*4], 'toolbar must retain the dark theme').toBeLessThan(70);
   let colored=0;
   for(let y=160;y<650;y++)for(let x=300;x<1100;x++){
     const i=(y*image.width+x)*4;
@@ -65,7 +66,7 @@ test('real Rust controls edit, undo and render geometry at desktop and phone siz
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   }
   // Persisted local work survives a browser reload.
-  await expect.poll(()=>page.evaluate(()=>localStorage.getItem('studio-project-v1')), {timeout:15000}).not.toBeNull();
+  await expect.poll(()=>page.evaluate(()=>localStorage.getItem('studio-project-v1')?.includes('Character') ?? false), {timeout:15000}).toBe(true);
   await page.reload();
   await page.waitForFunction(()=>window.studioReady===true);
   expect(await page.evaluate(()=>Object.keys(JSON.parse(window.studio.inspect_scene()).objects).length)).toBe(8);

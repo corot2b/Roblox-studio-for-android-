@@ -46,9 +46,12 @@ pub struct Editor {
     context: egui::Context,
     grid: bool,
     drag_axis: Option<Vec3>,
+    was_mobile: bool,
+    was_compact: bool,
 }
 impl Editor {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
+        cc.egui_ctx.set_theme(egui::Theme::Dark);
         let mut style = (*cc.egui_ctx.style()).clone();
         style.visuals = egui::Visuals::dark();
         style.visuals.panel_fill = Color32::from_rgb(29, 31, 35);
@@ -127,6 +130,8 @@ impl Editor {
             context: cc.egui_ctx.clone(),
             grid: true,
             drag_axis: None,
+            was_mobile: false,
+            was_compact: false,
         }
     }
     fn commit(&mut self, next: Project) {
@@ -1101,7 +1106,21 @@ impl eframe::App for Editor {
         let start = web_time::Instant::now();
         self.control_regions.clear();
         self.receive();
-        let mobile = ctx.screen_rect().width() < 760.0;
+        let compact = ctx.screen_rect().height() < 520.0;
+        let mobile = ctx.screen_rect().width() < 760.0 || compact;
+        if mobile && !self.was_mobile {
+            self.left = false;
+            self.right = false;
+        }
+        if !mobile && self.was_mobile {
+            self.left = true;
+            self.right = true;
+        }
+        if compact && !self.was_compact {
+            self.timeline = false;
+        }
+        self.was_mobile = mobile;
+        self.was_compact = compact;
         ctx.style_mut(|s| s.spacing.interact_size.y = if mobile { 44.0 } else { 36.0 });
         if self.playing {
             let dt = ctx.input(|i| i.stable_dt).min(0.1);
@@ -1140,7 +1159,9 @@ impl eframe::App for Editor {
                     .default_pos([8.0, 140.0])
                     .default_width(230.0)
                     .show(ctx, |ui| {
-                        self.hierarchy(ui);
+                        egui::ScrollArea::vertical()
+                            .max_height((ctx.screen_rect().height() - 220.0).max(120.0))
+                            .show(ui, |ui| self.hierarchy(ui));
                     });
                 self.left = open;
             }

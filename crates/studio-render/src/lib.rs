@@ -10,16 +10,33 @@ pub struct Vertex {
     pub color: [f32; 3],
 }
 
+pub fn srgb_to_linear(value: f32) -> f32 {
+    if value <= 0.04045 {
+        value / 12.92
+    } else {
+        ((value + 0.055) / 1.055).powf(2.4)
+    }
+}
+pub fn linear_to_srgb(value: f32) -> u8 {
+    let value = value.clamp(0.0, 1.0);
+    let encoded = if value <= 0.0031308 {
+        value * 12.92
+    } else {
+        1.055 * value.powf(1.0 / 2.4) - 0.055
+    };
+    (encoded * 255.0).round() as u8
+}
+
 /// Viewport-only ground grid, rendered as actual depth-tested triangles.
 pub fn grid_vertices() -> Vec<Vertex> {
     let mut output = Vec::with_capacity(984);
     for i in -40..=40 {
         let c = if i == 0 {
-            [0.35, 0.31, 0.28]
+            [0.12, 0.10, 0.08]
         } else if i % 5 == 0 {
-            [0.24, 0.26, 0.28]
+            [0.055, 0.061, 0.068]
         } else {
-            [0.17, 0.19, 0.21]
+            [0.025, 0.029, 0.035]
         };
         let t = if i % 5 == 0 { 0.018 } else { 0.009 };
         let q = i as f32;
@@ -237,11 +254,7 @@ pub fn render_frame(
         if points.len() < 3 {
             continue;
         }
-        let color = image::Rgb(
-            triangle[0]
-                .color
-                .map(|c| (c.clamp(0.0, 1.0) * 255.0).round() as u8),
-        );
+        let color = image::Rgb(triangle[0].color.map(linear_to_srgb));
         for i in 1..points.len() - 1 {
             let screen = [points[0], points[i], points[i + 1]].map(|p| {
                 let p = p.truncate() / p.w;
@@ -292,6 +305,19 @@ pub fn render_frame(
 mod tests {
     use super::*;
     use studio_core::{Geometry, Transform};
+
+    #[test]
+    fn color_transfer_matches_srgb_output() {
+        assert_eq!(linear_to_srgb(0.0), 0);
+        assert_eq!(linear_to_srgb(1.0), 255);
+        assert_eq!(linear_to_srgb(0.5), 188);
+        for channel in 0..=255 {
+            assert_eq!(
+                linear_to_srgb(srgb_to_linear(channel as f32 / 255.0)),
+                channel as u8
+            );
+        }
+    }
     #[test]
     fn actual_pixels_occlusion_and_animation() {
         let mut p = Project::default();

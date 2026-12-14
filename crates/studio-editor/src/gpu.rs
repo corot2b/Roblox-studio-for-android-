@@ -194,9 +194,9 @@ impl GpuViewport {
                     resolve_target: None,
                     ops: wgpu::Operations {
                         load: wgpu::LoadOp::Clear(wgpu::Color {
-                            r: 0.106,
-                            g: 0.118,
-                            b: 0.137,
+                            r: f64::from(studio_render::srgb_to_linear(27.0 / 255.0)),
+                            g: f64::from(studio_render::srgb_to_linear(30.0 / 255.0)),
+                            b: f64::from(studio_render::srgb_to_linear(35.0 / 255.0)),
                             a: 1.0,
                         }),
                         store: wgpu::StoreOp::Store,
