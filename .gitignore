@@ -1,0 +1,9 @@
+target/
+dist/
+data/
+node_modules/
+*.log
+.taste-skill/
+shots/
+test-results/
+config.local.json

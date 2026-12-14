@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en" data-type="software">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#1d1f23">
+  <meta name="description" content="A Rust-native 3D production workspace. Create meshes, animate characters and connect AI agents through MCP.">
+  <meta name="page-type" content="software"><meta name="site-kind" content="software">
+  <title>Studio · Rust 3D production</title>
+  <style>
+    :root{color-scheme:dark;font-family:system-ui,sans-serif;background:#1d1f23;color:#e2e3e5}
+    html,body{margin:0;width:100%;height:100%;overflow:hidden}canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+    #loading{position:fixed;inset:0;display:grid;place-content:center;gap:16px;padding:24px;background:#1d1f23}
+    h1{font-size:24px;font-weight:600;margin:0}p{font-size:14px;line-height:1.6;max-width:560px;color:#b8bcc3;margin:0}button{font:inherit;padding:12px 20px;border:1px solid #55575c;background:#292b30;color:#eee;cursor:pointer}button:focus-visible{outline:2px solid #f2b454;outline-offset:4px}
+    [hidden]{display:none!important}
+  </style>
+</head>
+<body>
+  <canvas id="studio" aria-label="Rust 3D editor. Scene panel, viewport, inspector and timeline." tabindex="0"></canvas>
+  <div id="loading" role="status"><h1>Studio</h1><p id="message">Loading the Rust workspace…</p><button id="retry" hidden>Reload workspace</button></div>
+  <script type="module">
+    import init, { start } from './pkg/studio_editor.js';
+    const loading=document.getElementById('loading');
+    document.getElementById('retry').onclick=()=>location.reload();
+    try{await init();await start(document.getElementById('studio'));loading.hidden=true;window.studioReady=true;}
+    catch(error){document.getElementById('message').textContent=`The GPU workspace could not start: ${String(error)}. Use a current WebGPU-capable browser over HTTPS. Your saved project has not been changed.`;document.getElementById('retry').hidden=false;console.error(error);}
+  </script>
+</body>
+</html>

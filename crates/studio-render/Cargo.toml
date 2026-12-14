@@ -1,0 +1,13 @@
+[package]
+name = "studio-render"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+studio-core.workspace = true
+glam.workspace = true
+serde.workspace = true
+image = { version = "0.25", default-features = false, features = ["png"] }
+bytemuck = { version = "1", features = ["derive"] }

@@ -1,0 +1,20 @@
+{
+  "mode": "implement",
+  "allowed_write_scope": ["/data/user/0/ai.antigem/files/home/projects/Roblox-studio-for-android-"],
+  "policy": {
+    "planning": "replan",
+    "context_depth": "dependency",
+    "verification_depth": "impact",
+    "delegation": "none",
+    "reason_codes": ["user-replaced-architecture", "rust-native-core", "custom-renderer", "remote-auth", "process-isolation"]
+  },
+  "acceptance": [
+    "Rust scene, geometry, animation and project validation core",
+    "Custom wgpu viewport and Rust editor compiled to WebAssembly",
+    "Deterministic CPU frame renderer and process-isolated checkpointed render queue",
+    "Authenticated MCP tools perform real mutations and enforce project permissions",
+    "CI builds native and browser targets and runs subsystem/integration checks",
+    "Source and lockfile pushed to the requested GitHub repository"
+  ],
+  "required_validators": ["cargo fmt --check", "cargo test --locked --workspace", "wasm build", "render recovery integration", "git remote verification"]
+}
