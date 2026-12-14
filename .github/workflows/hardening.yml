@@ -1,0 +1,22 @@
+name: Opt-in workload hardening
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  stress:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - run: rustup toolchain install 1.88.0 --profile minimal
+      - name: Run bounded repeated-frame and serialization workloads
+        run: |
+          mkdir -p artifacts
+          /usr/bin/time -v -o artifacts/process-resource-usage.txt cargo test --locked --release -p studio-render --test stress -- --ignored --nocapture > artifacts/stress.log 2>&1
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: workload-measurements
+          path: artifacts/
+          retention-days: 7

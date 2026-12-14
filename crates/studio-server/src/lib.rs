@@ -89,6 +89,7 @@ pub struct Approval {
     pub approved: bool,
 }
 pub struct AppState {
+    _instance_lock: std::fs::File,
     pub config: Config,
     pub store: Store,
     pub queue: Arc<jobs::Queue>,
@@ -101,6 +102,15 @@ impl AppState {
     pub fn open(config: Config) -> Result<Arc<Self>, String> {
         config.validate()?;
         std::fs::create_dir_all(&config.data_dir).map_err(|e| e.to_string())?;
+        let instance_lock = std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .open(config.data_dir.join("server.lock"))
+            .map_err(|e| e.to_string())?;
+        fs2::FileExt::try_lock_exclusive(&instance_lock)
+            .map_err(|_| "another Studio server is already using this data directory")?;
         let queue = Arc::new(jobs::Queue::open(config.data_dir.join("jobs"))?);
         let store = Store {
             root: config.data_dir.clone(),
@@ -113,6 +123,7 @@ impl AppState {
             }
         }
         Ok(Arc::new(Self {
+            _instance_lock: instance_lock,
             config,
             store,
             queue,

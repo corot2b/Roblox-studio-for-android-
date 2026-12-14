@@ -44,6 +44,8 @@ pub struct Editor {
     drag_before: Option<Project>,
     control_regions: std::collections::BTreeMap<String, [f32; 4]>,
     context: egui::Context,
+    grid: bool,
+    drag_axis: Option<Vec3>,
 }
 impl Editor {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
@@ -123,12 +125,16 @@ impl Editor {
             drag_before: None,
             control_regions: Default::default(),
             context: cc.egui_ctx.clone(),
+            grid: true,
+            drag_axis: None,
         }
     }
     fn commit(&mut self, next: Project) {
         match self.history.commit(&mut self.project, next) {
             Ok(()) => {
                 self.dirty = true;
+                self.uploaded.0 = u64::MAX;
+                self.context.request_repaint();
                 self.status = "Local changes · autosave runs every 5 seconds".into();
             }
             Err(e) => self.status = e.to_string(),
@@ -315,8 +321,20 @@ impl Editor {
                     self.timeline = !self.timeline;
                 }
                 ui.separator();
-                ui.selectable_value(&mut self.orbit, true, "Orbit");
-                ui.selectable_value(&mut self.orbit, false, "Move XZ");
+                if self.control(
+                    ui,
+                    if self.orbit {
+                        "Move axes"
+                    } else {
+                        "Orbit camera"
+                    },
+                ) {
+                    self.orbit = !self.orbit;
+                }
+                if ui.selectable_label(self.grid, "Grid").clicked() {
+                    self.grid = !self.grid;
+                    self.uploaded.0 = u64::MAX;
+                }
                 ui.label("Snap");
                 ui.add(
                     egui::DragValue::new(&mut self.snap)
@@ -630,8 +648,32 @@ impl Editor {
         let size = ui.available_size().max(Vec2::splat(1.0));
         let (rect, response) = ui.allocate_exact_size(size, egui::Sense::click_and_drag());
         let aspect = rect.width() / rect.height();
+        let gizmos = if !self.orbit {
+            self.selected
+                .map(|id| gizmo_axes(&self.project, id, self.time, rect))
+                .unwrap_or_default()
+        } else {
+            Vec::new()
+        };
         if response.drag_started() {
             self.drag_before = Some(self.project.clone());
+            self.drag_axis = response.interact_pointer_pos().and_then(|pos| {
+                gizmos
+                    .iter()
+                    .filter_map(|(axis, line, _, _)| {
+                        let delta = line[1] - line[0];
+                        let along = ((pos - line[0]).dot(delta) / delta.length_sq().max(1.0))
+                            .clamp(0.0, 1.0);
+                        let distance = pos.distance(line[0] + delta * along);
+                        if distance < 18.0 {
+                            Some((*axis, distance))
+                        } else {
+                            None
+                        }
+                    })
+                    .min_by(|a, b| a.1.total_cmp(&b.1))
+                    .map(|a| a.0)
+            });
         }
         if response.dragged() {
             let delta = response.drag_motion();
@@ -647,9 +689,30 @@ impl Editor {
                 self.project.active_camera = None;
             } else if let Some(id) = self.selected {
                 let mut next = self.project.clone();
+                let world_delta = if let Some(axis) = self.drag_axis {
+                    gizmos
+                        .iter()
+                        .find(|g| g.0 == axis)
+                        .map(|(_, line, length, _)| {
+                            let screen = line[1] - line[0];
+                            axis * (delta.dot(screen) / screen.length_sq().max(1.0) * length)
+                        })
+                        .unwrap_or(Vec3::ZERO)
+                } else {
+                    Vec3::new(delta.x * 0.03, 0.0, delta.y * 0.03)
+                };
+                let local_delta = next
+                    .objects
+                    .get(&id)
+                    .and_then(|o| o.parent)
+                    .map(|parent| {
+                        next.world_matrix(parent, self.time)
+                            .inverse()
+                            .transform_vector3(world_delta)
+                    })
+                    .unwrap_or(world_delta);
                 if let Some(object) = next.objects.get_mut(&id) {
-                    object.transform.position.x += delta.x * 0.03;
-                    object.transform.position.z += delta.y * 0.03;
+                    object.transform.position += local_delta;
                     object.transform.position = object
                         .transform
                         .position
@@ -670,6 +733,7 @@ impl Editor {
             }
         }
         if response.drag_stopped() {
+            self.drag_axis = None;
             if let Some(before) = self.drag_before.take() {
                 let next = std::mem::replace(&mut self.project, before);
                 self.commit(next);
@@ -712,8 +776,11 @@ impl Editor {
         let key = (self.project.revision, self.time.to_bits(), self.selected);
         if let Some(gpu) = self.gpu.as_mut() {
             if self.uploaded != key {
-                let vertices = studio_render::vertices(&self.project, self.time, self.selected);
+                let mut vertices = studio_render::vertices(&self.project, self.time, self.selected);
                 self.triangles = vertices.len() / 3;
+                if self.grid {
+                    vertices.extend(studio_render::grid_vertices());
+                }
                 gpu.upload(&vertices);
                 self.uploaded = key;
             }
@@ -761,6 +828,21 @@ impl Editor {
                 egui::FontId::proportional(18.0),
                 Color32::from_gray(165),
             );
+        }
+        for (axis, line, _, color) in gizmos {
+            ui.painter()
+                .arrow(line[0], line[1] - line[0], Stroke::new(3.0, color));
+            ui.painter().circle_filled(line[1], 6.0, color);
+            let label = if axis == Vec3::X {
+                "Move X"
+            } else if axis == Vec3::Y {
+                "Move Y"
+            } else {
+                "Move Z"
+            };
+            let r = egui::Rect::from_center_size(line[1], Vec2::splat(36.0));
+            self.control_regions
+                .insert(label.into(), [r.min.x, r.min.y, r.max.x, r.max.y]);
         }
         // An orientation marker conveys actual world axes, without painting a fake ground over objects.
         let origin = rect.right_bottom() - Vec2::new(45.0, 45.0);
@@ -935,6 +1017,43 @@ impl Editor {
         }
     }
 }
+type GizmoAxis = (Vec3, [Pos2; 2], f32, Color32);
+fn gizmo_axes(project: &Project, id: u32, time: f32, rect: egui::Rect) -> Vec<GizmoAxis> {
+    let camera = project.render_camera(time);
+    let matrix = camera.matrix(rect.width() / rect.height());
+    let origin = project.world_matrix(id, time).transform_point3(Vec3::ZERO);
+    let length = (camera.eye.distance(origin) * 0.1).clamp(0.5, 5.0);
+    let project_point = |point: Vec3| {
+        let clip = matrix * point.extend(1.0);
+        if clip.w <= 0.001 {
+            return None;
+        }
+        let ndc = clip.truncate() / clip.w;
+        if ndc.z < 0.0 || ndc.z > 1.0 {
+            return None;
+        }
+        Some(Pos2::new(
+            rect.left() + (ndc.x + 1.0) * 0.5 * rect.width(),
+            rect.top() + (1.0 - ndc.y) * 0.5 * rect.height(),
+        ))
+    };
+    let Some(start) = project_point(origin) else {
+        return vec![];
+    };
+    [
+        (Vec3::X, Color32::from_rgb(229, 119, 114)),
+        (Vec3::Y, Color32::from_rgb(149, 196, 136)),
+        (Vec3::Z, Color32::from_rgb(128, 173, 217)),
+    ]
+    .into_iter()
+    .filter_map(|(axis, color)| {
+        project_point(origin + axis * length)
+            .filter(|end| end.distance(start) > 8.0)
+            .map(|end| (axis, [start, end], length, color))
+    })
+    .collect()
+}
+
 fn vector_edit(
     ui: &mut egui::Ui,
     value: &mut Vec3,

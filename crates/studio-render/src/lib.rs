@@ -10,6 +10,44 @@ pub struct Vertex {
     pub color: [f32; 3],
 }
 
+/// Viewport-only ground grid, rendered as actual depth-tested triangles.
+pub fn grid_vertices() -> Vec<Vertex> {
+    let mut output = Vec::with_capacity(984);
+    for i in -40..=40 {
+        let c = if i == 0 {
+            [0.35, 0.31, 0.28]
+        } else if i % 5 == 0 {
+            [0.24, 0.26, 0.28]
+        } else {
+            [0.17, 0.19, 0.21]
+        };
+        let t = if i % 5 == 0 { 0.018 } else { 0.009 };
+        let q = i as f32;
+        for points in [
+            [
+                [q - t, 0.002, -40.0],
+                [q + t, 0.002, -40.0],
+                [q + t, 0.002, 40.0],
+                [q - t, 0.002, 40.0],
+            ],
+            [
+                [-40.0, 0.003, q - t],
+                [40.0, 0.003, q - t],
+                [40.0, 0.003, q + t],
+                [-40.0, 0.003, q + t],
+            ],
+        ] {
+            for index in [0, 1, 2, 0, 2, 3] {
+                output.push(Vertex {
+                    position: points[index],
+                    color: c,
+                });
+            }
+        }
+    }
+    output
+}
+
 /// Shared flat-shaded geometry for GPU preview and deterministic CPU export.
 pub fn vertices(project: &Project, time: f32, selected: Option<u32>) -> Vec<Vertex> {
     let mut result = Vec::new();

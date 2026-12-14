@@ -30,10 +30,10 @@ Browser-only editing runs locally. A server is needed for remote MCP access and 
 |---|---|
 | Add geometry | Scene → Cube / Sphere / Ground plane |
 | Generate assets | Scene → Block character / Terrain / Generate street |
-| Orbit | Orbit mode, drag viewport |
+| Orbit | Orbit camera mode, drag viewport |
 | Zoom | Mouse wheel or two-finger pinch |
 | Select | Tap geometry or its scene row |
-| Move | Move XZ mode, drag; numeric inspector for precise XYZ |
+| Move | Move axes mode, drag a colored axis (or drag freely in XZ); numeric inspector for precise XYZ |
 | Rotate / scale | Inspector numeric controls |
 | Animate | Keyframe at playhead; move playhead, change transform, add another key |
 | Walk cycle | Select character root → Animate walk |

@@ -29,11 +29,13 @@ Native tests and builds run in GitHub CI. The phone is used for source edits, lo
 
 ### End-to-end production
 
-`scripts/e2e.py` runs the compiled server and calls its real HTTP MCP interface. It creates a character, multiple buildings, ground, animation tracks and a camera, requests a frame sequence, pauses after a real frame exists, terminates the coordinator process, restarts and resumes. It verifies that the original cached frame hash is retained and uses `ffprobe` to assert output dimensions and all 48 video frames. Output is uploaded as a CI artifact.
+`scripts/e2e.py` runs the compiled server and calls its real HTTP MCP interface. It creates a character, multiple buildings, ground, animation tracks and a camera, requests a frame sequence, pauses after real frames exist, terminates the coordinator process, restarts and resumes. It also corrupts a cached frame and interrupts an actively running job. It verifies that the original valid frame hash is retained, the corrupt frame is repaired, and `ffprobe` reports all 120 video frames with the expected dimensions. Output is uploaded as a CI artifact.
 
 ### Browser packaging
 
-Playwright serves the **packaged** WASM/JS/HTML directory over HTTP. It waits for Rust initialization, checks the exported validation error path, captures screenshots at desktop/tablet/phone sizes and rejects runtime exceptions. This does not by itself prove physical Android support or every canvas UI interaction.
+Playwright serves the **packaged** WASM/JS/HTML directory over HTTP. It waits for Rust initialization, clicks the actual canvas controls to create geometry and undo/redo, checks the Rust animation sampler and validation error path, verifies colored GPU-rendered pixels, reloads saved work, captures screenshots at desktop/tablet/phone sizes and rejects runtime exceptions. This does not by itself prove physical Android support or every canvas UI interaction.
+
+The opt-in `hardening.yml` workflow runs repeated near-budget triangle rendering and 2,000-object serialization workloads. It records actual elapsed time and process resource usage. These results are distinct from a memory-leak or long-duration GPU qualification.
 
 Browser artifact budgets: under 32 MiB raw WASM and 10 MiB gzipped. Actual sizes are printed by CI; these are budgets, not fabricated measurements.
 

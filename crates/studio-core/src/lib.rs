@@ -47,7 +47,10 @@ impl History {
     }
     pub fn commit(&mut self, project: &mut Project, mut next: Project) -> Result<()> {
         next.validate()?;
-        next.revision = project.revision + 1;
+        next.revision = project
+            .revision
+            .checked_add(1)
+            .ok_or_else(|| invalid("revision counter exhausted"))?;
         self.undo.push(project.clone());
         // Bound history by both count and serialized memory, not only action count.
         while self.undo.len() > 30

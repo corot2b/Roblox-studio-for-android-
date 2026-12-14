@@ -197,6 +197,9 @@ impl Project {
             + self.tracks.iter().map(|t| t.keys.len() * 48).sum::<usize>()
     }
     pub fn validate(&self) -> Result<()> {
+        if self.revision >= u64::MAX - 1000 {
+            return Err(invalid("revision counter exhausted"));
+        }
         if self.format_version != 1 {
             return Err(invalid("unsupported format_version"));
         }
@@ -510,5 +513,12 @@ mod tests {
         }
         p.validate().unwrap();
         assert!(p.create("Overflow", Geometry::Cube).is_err());
+    }
+    #[test]
+    fn exhausted_revision_is_rejected_at_file_boundary() {
+        let mut project = Project::default();
+        project.revision = u64::MAX;
+        let bytes = serde_json::to_vec(&project).unwrap();
+        assert!(crate::parse_project(&bytes).is_err());
     }
 }

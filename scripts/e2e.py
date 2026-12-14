@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import secrets
+import signal
 import socket
 import subprocess
 import sys
@@ -30,7 +31,7 @@ with tempfile.TemporaryDirectory(prefix="studio-e2e-") as directory:
     log = (artifacts / "server.log").open("w")
 
     def start():
-        process = subprocess.Popen([binary, str(config_path)], stdout=log, stderr=log)
+        process = subprocess.Popen([binary, str(config_path)], stdout=log, stderr=log, start_new_session=True)
         deadline = time.monotonic() + 10
         while time.monotonic() < deadline:
             if process.poll() is not None:
@@ -83,12 +84,12 @@ with tempfile.TemporaryDirectory(prefix="studio-e2e-") as directory:
         request = urllib.request.Request(base + "/api/approvals/" + approval, b"", {"Authorization":"Bearer " + owner_token})
         urllib.request.urlopen(request, timeout=5).close()
         edit("delete_object", object_id=disposable, approval_id=approval)
-        job = call("render_animation", settings={"width":320,"height":180,"fps":24,"start_frame":0,"end_frame":47})["job"]["id"]
+        job = call("render_animation", settings={"width":320,"height":180,"fps":24,"start_frame":0,"end_frame":119})["job"]["id"]
         deadline = time.monotonic() + 90
         while time.monotonic() < deadline:
             status = call("get_render_progress", job_id=job)["job"]
             assert status["status"] != "failed", status
-            if status["completed"] >= 1:
+            if status["completed"] >= 3:
                 break
             time.sleep(0.15)
         else:
@@ -98,11 +99,26 @@ with tempfile.TemporaryDirectory(prefix="studio-e2e-") as directory:
         first = root / "data" / "jobs" / job / "frame-000000.png"
         first_hash = hashlib.sha256(first.read_bytes()).hexdigest()
         # Simulate loss of the coordinator process after an acknowledged checkpoint.
-        process.kill()
+        os.killpg(process.pid, signal.SIGKILL)
         process.wait(timeout=5)
         process = start()
         assert call("get_render_progress", job_id=job)["job"]["status"] == "paused"
+        # A corrupted cached frame must be rerendered rather than trusted by filename.
+        (root / "data" / "jobs" / job / "frame-000001.png").write_bytes(b"interrupted frame")
         call("resume_render", job_id=job)
+        deadline = time.monotonic() + 30
+        while time.monotonic() < deadline:
+            status = call("get_render_progress", job_id=job)["job"]
+            if status["status"] == "running":
+                break
+            assert status["status"] != "failed", status
+            time.sleep(0.05)
+        else:
+            raise AssertionError("resume never entered running state")
+        # Also crash an active coordinator, including any frame child, then recover automatically.
+        os.killpg(process.pid, signal.SIGKILL)
+        process.wait(timeout=5)
+        process = start()
         deadline = time.monotonic() + 120
         while time.monotonic() < deadline:
             status = call("get_render_progress", job_id=job)["job"]
@@ -112,17 +128,21 @@ with tempfile.TemporaryDirectory(prefix="studio-e2e-") as directory:
             time.sleep(0.4)
         else:
             raise AssertionError("video render deadline")
-        assert status["completed"] == 48 and status["video"]
+        assert status["completed"] == 120 and status["video"]
         assert hashlib.sha256(first.read_bytes()).hexdigest() == first_hash
+        inspected = call("inspect_render", job_id=job, frame=1)
+        assert inspected["width"] == 320 and inspected["height"] == 180
+        frame_request = urllib.request.Request(base + inspected["path"], headers={"Authorization":"Bearer " + token})
+        assert urllib.request.urlopen(frame_request, timeout=5).read(8) == b"\x89PNG\r\n\x1a\n"
         path = call("export_video", job_id=job)["path"]
         request = urllib.request.Request(base + path, headers={"Authorization":"Bearer " + token})
         video = artifacts / "verified-sequence.mp4"
         video.write_bytes(urllib.request.urlopen(request, timeout=10).read())
         (artifacts / "verified-frame.png").write_bytes(first.read_bytes())
         probe = json.loads(subprocess.check_output(["ffprobe","-v","error","-count_frames","-show_entries","stream=width,height,nb_read_frames","-of","json",str(video)]))
-        assert probe["streams"][0] == {"width":320,"height":180,"nb_read_frames":"48"}, probe
-        (artifacts / "evidence.json").write_text(json.dumps({"tools":len(tools),"objects":13,"rendered_frames":48,"recovered":True,"first_frame_sha256":first_hash,"ffprobe":probe}, indent=2))
-        print("VERDICT: PASS — authenticated MCP → geometry → character → animation → camera → frame checkpoint → process interruption → recovery → 48-frame MP4")
+        assert probe["streams"][0] == {"width":320,"height":180,"nb_read_frames":"120"}, probe
+        (artifacts / "evidence.json").write_text(json.dumps({"tools":len(tools),"objects":13,"rendered_frames":120,"recovered":True,"corrupt_frame_repaired":True,"first_frame_sha256":first_hash,"ffprobe":probe}, indent=2))
+        print("VERDICT: PASS — authenticated MCP → geometry → character → animation → camera → paused and active process interruptions → corrupt-frame repair → recovery → 120-frame MP4")
     finally:
         process.terminate()
         try:

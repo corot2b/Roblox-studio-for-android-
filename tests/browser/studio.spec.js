@@ -20,6 +20,18 @@ test('real Rust controls edit, undo and render geometry at desktop and phone siz
   await expect.poll(()=>page.evaluate(()=>Object.keys(JSON.parse(window.studio.inspect_scene()).objects).length)).toBe(0);
   await clickControl(page,'Redo');
   await expect.poll(()=>page.evaluate(()=>Object.keys(JSON.parse(window.studio.inspect_scene()).objects).length)).toBe(1);
+  await clickControl(page,'Move axes');
+  await page.waitForFunction(()=>JSON.parse(window.studio.controls_json())['Move Y']);
+  const axis=await page.evaluate(()=>JSON.parse(window.studio.controls_json())['Move Y']);
+  const x=(axis[0]+axis[2])/2, y=(axis[1]+axis[3])/2;
+  await page.mouse.move(x,y);
+  await page.mouse.down();
+  await page.mouse.move(x,y-50,{steps:10});
+  await page.mouse.up();
+  await expect.poll(()=>page.evaluate(()=>JSON.parse(window.studio.inspect_scene()).objects['1'].transform.position[1])).toBeGreaterThan(0);
+  await clickControl(page,'Undo');
+  await expect.poll(()=>page.evaluate(()=>JSON.parse(window.studio.inspect_scene()).objects['1'].transform.position[1])).toBe(0);
+  await clickControl(page,'Orbit camera');
   await clickControl(page,'Block character');
   await expect.poll(()=>page.evaluate(()=>Object.keys(JSON.parse(window.studio.inspect_scene()).objects).length)).toBe(8);
   const validation = await page.evaluate(async()=>{
