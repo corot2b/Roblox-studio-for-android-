@@ -1,8 +1,18 @@
 name: Publish studio website
 on:
   workflow_dispatch:
+    inputs:
+      verification_run:
+        description: Successful Rust studio verification run ID to publish
+        required: true
+        type: string
+  workflow_run:
+    workflows: [Rust studio verification]
+    types: [completed]
+    branches: [main]
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 concurrency:
@@ -10,22 +20,47 @@ concurrency:
   cancel-in-progress: false
 jobs:
   deploy:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository)
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - run: rustup toolchain install 1.88.0 --profile minimal --target wasm32-unknown-unknown
-      - run: |
-          cargo build --locked --release --target wasm32-unknown-unknown -p studio-editor --lib
-          cargo install wasm-bindgen-cli --locked --version 0.2.100
-          mkdir -p dist/pkg
-          cp web/index.html dist/index.html
-          wasm-bindgen --target web --out-dir dist/pkg target/wasm32-unknown-unknown/release/studio_editor.wasm
+      - name: Verify the source run
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          RUN_ID: ${{ inputs.verification_run || github.event.workflow_run.id }}
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          run_id = os.environ['RUN_ID']
+          if not run_id.isdigit():
+              raise SystemExit('Verification run ID must be numeric')
+          run = json.loads(subprocess.check_output(['gh','api',f"repos/{os.environ['REPOSITORY']}/actions/runs/{run_id}"]))
+          if run['name'] != 'Rust studio verification' or run['conclusion'] != 'success' or run['event'] != 'push' or run['head_branch'] != 'main' or run['head_repository']['full_name'] != os.environ['REPOSITORY']:
+              raise SystemExit('Only successful verification runs from this repository main branch may be deployed')
+          with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+              output.write(f'run_id={run_id}\n')
+              output.write(f"sha={run['head_sha']}\n")
+          print('Deploying verified source', run['head_sha'])
+          PY
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: verification-artifacts
+          run-id: ${{ steps.source.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: verified
+      - name: Check packaged site files
+        run: |
+          test -s verified/dist/index.html
+          test -s verified/dist/pkg/studio_editor.js
+          test -s verified/dist/pkg/studio_editor_bg.wasm
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:
-          path: dist
+          path: verified/dist
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4

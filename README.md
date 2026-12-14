@@ -18,11 +18,13 @@ Materials currently use **directional flat shading and emission**, not productio
 
 ## Browser / Android
 
-The `verification-artifacts` download on a successful [GitHub Actions run](https://github.com/corot2b/Roblox-studio-for-android-/actions/workflows/ci.yml) contains `dist/`, the deployable website. Serve the complete directory over HTTPS. Keep the generated `pkg/` directory beside `index.html`.
+The browser editor is published at [corot2b.github.io/Roblox-studio-for-android-/](https://corot2b.github.io/Roblox-studio-for-android-/) after a successful verification run. Pages deploys the same tested website artifact, without rebuilding the engine during deployment.
+
+The `verification-artifacts` download on a successful [GitHub Actions run](https://github.com/corot2b/Roblox-studio-for-android-/actions/workflows/ci.yml) also contains `dist/`, the deployable website. To host it elsewhere, serve the complete directory over HTTPS and keep the generated `pkg/` directory beside `index.html`.
 
 Use a current WebGPU-capable browser. Android compatibility depends on the browser, GPU and driver; it is not guaranteed for every Android device. Desktop Chrome CI and phone-size layout checks are separate from physical-device qualification.
 
-Browser-only editing runs locally. A server is needed for remote MCP access and checkpointed MP4 production. GitHub Pages hosts static files only and cannot run that server. Pages could not be enabled for this private repository under its current GitHub plan; the workflow is included but publishing remains blocked until hosting is configured.
+Browser-only editing runs locally. A server is needed for remote MCP access and checkpointed MP4 production. GitHub Pages hosts static files only and cannot run that server. The repository is public and Pages is enabled; server deployment remains a separate step.
 
 ### Controls
 

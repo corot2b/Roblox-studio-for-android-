@@ -24,7 +24,7 @@ This repository is an **initial Rust engineering implementation**, not completio
 - Frame export is a real CPU renderer but is not yet a professional cinematic renderer.
 - The current gravity helper supports only a ground plane and is not a full collision/constraint solver.
 - The initial UI uses translation gizmos, numeric transform editing and XZ dragging. Rotation and scale are numeric; full production transform gizmos are not claimed.
-- Private-repository GitHub Pages deployment is blocked by the account plan. No live public URL has been provisioned.
+- The repository is public and GitHub Pages is enabled. Website deployment consumes a successful verification artifact. Remote MCP/render service hosting remains separate from the static website.
 
 ## Next development gates
 

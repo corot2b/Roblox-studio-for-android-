@@ -6,4 +6,5 @@ node_modules/
 .taste-skill/
 shots/
 test-results/
+artifacts/
 config.local.json
