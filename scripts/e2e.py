@@ -49,15 +49,15 @@ with tempfile.TemporaryDirectory(prefix="studio-e2e-") as directory:
         with urllib.request.urlopen(req, timeout=10) as response:
             return json.load(response)
 
-    def call(name, **args):
-        result = rpc("tools/call", {"name": name, "arguments": {"project_id": "main", **args}})["result"]
+    def call(tool_name, **args):
+        result = rpc("tools/call", {"name": tool_name, "arguments": {"project_id": "main", **args}})["result"]
         assert not result["isError"], result
         return json.loads(result["content"][0]["text"])
 
     revision = 0
-    def edit(name, **args):
+    def edit(tool_name, **args):
         global revision
-        result = call(name, expected_revision=revision, **args)
+        result = call(tool_name, expected_revision=revision, **args)
         revision = result["revision"]
         return result
 

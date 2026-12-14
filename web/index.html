@@ -22,7 +22,7 @@
     import init, { start } from './pkg/studio_editor.js';
     const loading=document.getElementById('loading');
     document.getElementById('retry').onclick=()=>location.reload();
-    try{await init();await start(document.getElementById('studio'));loading.hidden=true;window.studioReady=true;}
+    try{await init();window.studio=await start(document.getElementById('studio'));loading.hidden=true;window.studioReady=true;}
     catch(error){document.getElementById('message').textContent=`The GPU workspace could not start: ${String(error)}. Use a current WebGPU-capable browser over HTTPS. Your saved project has not been changed.`;document.getElementById('retry').hidden=false;console.error(error);}
   </script>
 </body>

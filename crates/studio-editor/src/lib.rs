@@ -42,6 +42,8 @@ pub struct Editor {
     triangles: usize,
     swap_panels: bool,
     drag_before: Option<Project>,
+    control_regions: std::collections::BTreeMap<String, [f32; 4]>,
+    context: egui::Context,
 }
 impl Editor {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
@@ -119,6 +121,8 @@ impl Editor {
             triangles: 0,
             swap_panels: false,
             drag_before: None,
+            control_regions: Default::default(),
+            context: cc.egui_ctx.clone(),
         }
     }
     fn commit(&mut self, next: Project) {
@@ -129,6 +133,13 @@ impl Editor {
             }
             Err(e) => self.status = e.to_string(),
         }
+    }
+    fn control(&mut self, ui: &mut egui::Ui, label: &str) -> bool {
+        let response = ui.button(label);
+        let r = response.rect;
+        self.control_regions
+            .insert(label.into(), [r.min.x, r.min.y, r.max.x, r.max.y]);
+        response.clicked()
     }
     fn operation(&mut self, action: impl FnOnce(&mut Project) -> studio_core::Result<Option<u32>>) {
         let mut next = self.project.clone();
@@ -284,11 +295,11 @@ impl Editor {
                 if ui.button("Render").clicked() {
                     self.render_open = true;
                 }
-                if ui.button("Undo").clicked() {
+                if self.control(ui, "Undo") {
                     self.history.undo(&mut self.project);
                     self.dirty = true;
                 }
-                if ui.button("Redo").clicked() {
+                if self.control(ui, "Redo") {
                     self.history.redo(&mut self.project);
                     self.dirty = true;
                 }
@@ -373,10 +384,10 @@ impl Editor {
         ui.separator();
         ui.heading("Create");
         ui.horizontal_wrapped(|ui| {
-            if ui.button("Cube").clicked() {
+            if self.control(ui, "Cube") {
                 self.operation(|p| p.create("Cube", Geometry::Cube).map(Some));
             }
-            if ui.button("Sphere").clicked() {
+            if self.control(ui, "Sphere") {
                 self.operation(|p| p.create("Sphere", Geometry::Sphere).map(Some));
             }
             if ui.button("Camera").clicked() {
@@ -398,12 +409,12 @@ impl Editor {
                 });
             }
         });
-        if ui.button("Block character").clicked() {
+        if self.control(ui, "Block character") {
             self.operation(|p| {
                 workflow::character(p, "Character", Vec3::ZERO, [0.2, 0.42, 0.53]).map(Some)
             });
         }
-        if ui.button("Terrain").clicked() {
+        if self.control(ui, "Terrain") {
             self.operation(|p| {
                 let mesh = geometry::terrain(24, 17, 1.2)?;
                 let id = p.create("Terrain", Geometry::Mesh { mesh })?;
@@ -411,13 +422,13 @@ impl Editor {
                 Ok(Some(id))
             });
         }
-        if ui.button("Generate street").clicked() {
+        if self.control(ui, "Generate street") {
             self.operation(|p| {
                 workflow::town(p, 8, p.next_id)?;
                 Ok(None)
             });
         }
-        if ui.button("Ground plane").clicked() {
+        if self.control(ui, "Ground plane") {
             self.operation(|p| {
                 let id = p.create("Ground", Geometry::Cube)?;
                 let o = p.objects.get_mut(&id).unwrap();
@@ -952,8 +963,13 @@ fn vector_edit(
 }
 
 impl eframe::App for Editor {
+    #[cfg(target_arch = "wasm32")]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         let start = web_time::Instant::now();
+        self.control_regions.clear();
         self.receive();
         let mobile = ctx.screen_rect().width() < 760.0;
         ctx.style_mut(|s| s.spacing.interact_size.y = if mobile { 44.0 } else { 36.0 });
@@ -1072,7 +1088,9 @@ extern "C" {
 
 #[cfg(target_arch = "wasm32")]
 #[wasm_bindgen]
-pub async fn start(canvas: web_sys::HtmlCanvasElement) -> std::result::Result<(), JsValue> {
+pub async fn start(
+    canvas: web_sys::HtmlCanvasElement,
+) -> std::result::Result<StudioHandle, JsValue> {
     console_error_panic_hook::set_once();
     let runner = eframe::WebRunner::new();
     runner
@@ -1081,7 +1099,89 @@ pub async fn start(canvas: web_sys::HtmlCanvasElement) -> std::result::Result<()
             eframe::WebOptions::default(),
             Box::new(|cc| Ok(Box::new(Editor::new(cc)))),
         )
-        .await
+        .await?;
+    Ok(StudioHandle { runner })
+}
+
+/// Owned browser automation boundary. All scene operations still execute in Rust.
+#[cfg(target_arch = "wasm32")]
+#[wasm_bindgen]
+pub struct StudioHandle {
+    runner: eframe::WebRunner,
+}
+
+#[cfg(target_arch = "wasm32")]
+#[wasm_bindgen]
+impl StudioHandle {
+    pub fn inspect_scene(&self) -> std::result::Result<String, JsValue> {
+        let app = self
+            .runner
+            .app_mut::<Editor>()
+            .ok_or_else(|| JsValue::from_str("workspace is unavailable"))?;
+        serde_json::to_string(&app.project).map_err(|e| JsValue::from_str(&e.to_string()))
+    }
+    /// Real, visible control bounds in CSS pixels for accessibility/automation adapters.
+    pub fn controls_json(&self) -> std::result::Result<String, JsValue> {
+        let app = self
+            .runner
+            .app_mut::<Editor>()
+            .ok_or_else(|| JsValue::from_str("workspace is unavailable"))?;
+        serde_json::to_string(&app.control_regions).map_err(|e| JsValue::from_str(&e.to_string()))
+    }
+    pub fn load_project_json(&self, text: &str) -> std::result::Result<(), JsValue> {
+        let next = studio_core::parse_project(text.as_bytes())
+            .map_err(|e| JsValue::from_str(&e.to_string()))?;
+        let mut app = self
+            .runner
+            .app_mut::<Editor>()
+            .ok_or_else(|| JsValue::from_str("workspace is unavailable"))?;
+        let Editor {
+            project, history, ..
+        } = &mut *app;
+        history
+            .commit(project, next)
+            .map_err(|e| JsValue::from_str(&e.to_string()))?;
+        app.dirty = true;
+        app.selected = None;
+        app.uploaded.0 = u64::MAX;
+        app.context.request_repaint();
+        Ok(())
+    }
+    pub fn set_time(&self, time: f32) -> std::result::Result<(), JsValue> {
+        let mut app = self
+            .runner
+            .app_mut::<Editor>()
+            .ok_or_else(|| JsValue::from_str("workspace is unavailable"))?;
+        if !time.is_finite() || time < 0.0 || time > app.project.duration {
+            return Err(JsValue::from_str("time outside timeline"));
+        }
+        app.time = time;
+        app.playing = false;
+        app.context.request_repaint();
+        Ok(())
+    }
+    pub fn sample_transform(&self, id: u32, time: f32) -> std::result::Result<String, JsValue> {
+        let app = self
+            .runner
+            .app_mut::<Editor>()
+            .ok_or_else(|| JsValue::from_str("workspace is unavailable"))?;
+        if !time.is_finite()
+            || time < 0.0
+            || time > app.project.duration
+            || !app.project.objects.contains_key(&id)
+        {
+            return Err(JsValue::from_str("invalid object or timeline position"));
+        }
+        serde_json::to_string(&app.project.sample(id, time))
+            .map_err(|e| JsValue::from_str(&e.to_string()))
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+impl Drop for StudioHandle {
+    fn drop(&mut self) {
+        self.runner.destroy();
+    }
 }
 
 /// Browser integration contract: validates serialized projects through the same Rust core.
