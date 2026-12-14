@@ -277,7 +277,7 @@ impl Editor {
                             .desired_width(160.0)
                             .char_limit(160),
                     )
-                    .lost_focus()
+                    .changed()
                     && name != self.project.name
                 {
                     let mut next = self.project.clone();
@@ -846,7 +846,13 @@ impl Editor {
         }
         // An orientation marker conveys actual world axes, without painting a fake ground over objects.
         let origin = rect.right_bottom() - Vec2::new(45.0, 45.0);
-        let view = glam::Mat4::look_at_rh(camera.eye, camera.target, Vec3::Y);
+        let direction = (camera.target - camera.eye).normalize();
+        let up = if direction.dot(Vec3::Y).abs() > 0.99 {
+            Vec3::Z
+        } else {
+            Vec3::Y
+        };
+        let view = glam::Mat4::look_at_rh(camera.eye, camera.target, up);
         for (axis, label, color) in [
             (Vec3::X, "X", Color32::from_rgb(229, 119, 114)),
             (Vec3::Y, "Y", Color32::from_rgb(149, 196, 136)),

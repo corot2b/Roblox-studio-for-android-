@@ -218,6 +218,27 @@ impl Project {
         {
             return Err(invalid("invalid object ID allocator"));
         }
+        let mut scale_bounds: BTreeMap<u32, (f32, f32)> = self
+            .objects
+            .iter()
+            .map(|(&id, o)| {
+                (
+                    id,
+                    (
+                        o.transform.scale.min_element(),
+                        o.transform.scale.max_element(),
+                    ),
+                )
+            })
+            .collect();
+        for track in &self.tracks {
+            if let Some((minimum, maximum)) = scale_bounds.get_mut(&track.object) {
+                for key in &track.keys {
+                    *minimum = minimum.min(key.transform.scale.min_element());
+                    *maximum = maximum.max(key.transform.scale.max_element());
+                }
+            }
+        }
         let mut triangles = 0;
         for (&id, object) in &self.objects {
             if object.id != id || object.name.is_empty() || object.name.len() > 160 {
@@ -250,9 +271,16 @@ impl Project {
             }
             let mut cursor = object.parent;
             let mut visited = BTreeSet::from([id]);
+            let (mut minimum_scale, mut maximum_scale) = scale_bounds[&id];
             while let Some(parent) = cursor {
                 if !visited.insert(parent) || visited.len() > 64 {
                     return Err(invalid("hierarchy cycle or depth exceeds 64"));
+                }
+                let bounds = scale_bounds.get(&parent).ok_or(Error::Missing(parent))?;
+                minimum_scale *= bounds.0;
+                maximum_scale *= bounds.1;
+                if minimum_scale < 1e-6 || maximum_scale > 1e6 {
+                    return Err(invalid("combined hierarchy scale exceeds numerical limits"));
                 }
                 cursor = self
                     .objects
@@ -300,7 +328,10 @@ impl Project {
         {
             return Err(invalid("invalid view camera"));
         }
-        if !self.light_direction.is_finite() || self.light_direction.length_squared() < 0.01 {
+        if !self.light_direction.is_finite()
+            || self.light_direction.length_squared() < 0.01
+            || self.light_direction.abs().max_element() > 1e6
+        {
             return Err(invalid("light direction must be nonzero"));
         }
         if let Some(id) = self.active_camera {
@@ -362,14 +393,16 @@ impl Project {
     }
     pub fn duplicate(&mut self, id: u32) -> Result<u32> {
         let object = self.objects.get(&id).ok_or(Error::Missing(id))?.clone();
-        let copy = self.create(
-            &format!("{} copy", object.name.chars().take(145).collect::<String>()),
-            object.geometry.clone(),
-        )?;
+        let mut name = object.name.clone();
+        while name.len() > 155 {
+            name.pop();
+        }
+        name.push_str(" copy");
+        let copy = self.create(&name, object.geometry.clone())?;
         let mut object = object;
         object.id = copy;
-        object.name.push_str(" copy");
-        object.transform.position.x += 1.0;
+        object.name = name;
+        object.transform.position.x = (object.transform.position.x + 1.0).min(10_000.0);
         self.objects.insert(copy, object);
         Ok(copy)
     }
@@ -516,9 +549,31 @@ mod tests {
     }
     #[test]
     fn exhausted_revision_is_rejected_at_file_boundary() {
-        let mut project = Project::default();
-        project.revision = u64::MAX;
+        let project = Project {
+            revision: u64::MAX,
+            ..Default::default()
+        };
         let bytes = serde_json::to_vec(&project).unwrap();
         assert!(crate::parse_project(&bytes).is_err());
+    }
+    #[test]
+    fn nested_scale_cannot_overflow_world_matrices() {
+        let mut project = Project::default();
+        let mut parent = None;
+        for _ in 0..4 {
+            let id = project.create("Group", Geometry::Group).unwrap();
+            let o = project.objects.get_mut(&id).unwrap();
+            o.parent = parent;
+            o.transform.scale = Vec3::splat(1000.0);
+            parent = Some(id);
+        }
+        assert!(project.validate().is_err());
+    }
+    #[test]
+    fn duplicate_preserves_valid_unicode_name_budget() {
+        let mut project = Project::default();
+        let id = project.create(&"é".repeat(80), Geometry::Cube).unwrap();
+        project.duplicate(id).unwrap();
+        project.validate().unwrap();
     }
 }
