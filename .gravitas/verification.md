@@ -15,6 +15,19 @@ Record only observed results. A successful workload is not a production-readines
 
 VERDICT: PASS
 
+## Final published browser revision — 911faff
+
+- Verification: https://github.com/corot2b/Roblox-studio-for-android-/actions/runs/49372327996 — success.
+- Deployment: https://github.com/corot2b/Roblox-studio-for-android-/actions/runs/49372754602 — success.
+- Native validation includes 21 passing tests; the browser controls, translation drag, animation, GPU-pixel, dark-theme, project restoration and phone-toolbar paint assertions pass.
+- The actual 120-frame MCP/video interruption and corrupt-frame repair integration passes again.
+- The dark interface is pinned independently of system theme; side panels collapse on phones and short windows; toolbar repaint after resizing is checked explicitly.
+- Reviewed the final 390×844 screenshot: all four wrapped toolbar rows paint correctly, the viewport renders geometry, and the timeline remains visible.
+- Public HTML, generated JavaScript and WASM returned HTTP 200 and matched the verified artifact by SHA-256.
+- No CI or deployment job remains pending for the published engine revision.
+
+VERDICT: PASS
+
 Native/browser/video integration results are recorded separately when their run completes.
 
 ## Deployment authorization and configuration — 2026-12-14

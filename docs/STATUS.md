@@ -2,6 +2,8 @@
 
 This repository is an **initial Rust engineering implementation**, not completion of all eleven requested phases. A feature is only verified when the corresponding check passes on the committed source. GitHub Actions is the authoritative build record; do not infer a pass from this table's implementation column.
 
+Published engine revision `911faff` passed [native, browser and video-recovery verification](https://github.com/corot2b/Roblox-studio-for-android-/actions/runs/49372327996) and [Pages deployment](https://github.com/corot2b/Roblox-studio-for-android-/actions/runs/49372754602). The live website files match that tested artifact. This verifies the initial implemented scope; the remaining capabilities below are still open.
+
 | Requested phase | Implemented scope | Verification target | Remaining scope |
 |---|---|---|---|
 | 1. Foundation | Four-crate Rust workspace, strict versioned project model, bounded transactions | Native unit tests; locked native/WASM builds | Packaging/MSRV matrix beyond first hosts |
